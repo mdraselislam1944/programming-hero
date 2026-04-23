@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
 import { Role } from "@/generated/prisma";
@@ -27,6 +28,12 @@ export default async function LoginPage({ searchParams }: Props) {
         Use your instructor or student account to access your workspace.
       </p>
       <LoginForm nextUrl={params.next} />
+      <p className="text-center text-sm text-muted-foreground">
+        New here?{" "}
+        <Link className="underline" href="/signup">
+          Create an account
+        </Link>
+      </p>
     </section>
   );
 }
