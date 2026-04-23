@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum SubmissionStatus {
+  PENDING
+  ACCEPTED
+  NEEDS_IMPROVEMENT
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String?
+  email     String   @unique
+  password  String
+  role      Role
+
+  assignmentsCreated Assignment[] @relation("InstructorAssignments")
+  submissions        Submission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Assignment {
+  id          String      @id @default(uuid())
+  title       String
+  description String
+  deadline    DateTime
+  difficulty  Difficulty
+
+  instructor   User   @relation("InstructorAssignments", fields: [instructorId], references: [id])
+  instructorId String
+
+  submissions Submission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Submission {
+  id            String           @id @default(uuid())
+  assignmentId  String
+  studentId     String
+
+  submissionUrl String
+  note          String
+
+  status        SubmissionStatus @default(PENDING)
+  feedback      String?
+  score         Float?
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id])
+  student    User       @relation(fields: [studentId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AIActivity {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  input     String
+  output    String
+
+  createdAt DateTime @default(now())
+}
