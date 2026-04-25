@@ -1,30 +1,75 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod/v4";
 
-import type { SignupState } from "@/app/signup/actions";
 import { signupAction } from "@/app/signup/actions";
 import { Button } from "@/components/ui/button";
+import { signupFormSchema } from "@/lib/form-schemas";
 
-const initialState: SignupState = {};
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-
-  return (
-    <Button className="w-full" type="submit" disabled={pending}>
-      {pending ? "Creating account..." : "Create account"}
-    </Button>
-  );
-}
+type SignupFormValues = z.infer<typeof signupFormSchema>;
 
 export function SignupForm() {
-  const [state, action] = useActionState(signupAction, initialState);
+  const [isPending, startTransition] = useTransition();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] =
+    useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<SignupFormValues>({
+    resolver: zodResolver(signupFormSchema as never),
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+    },
+  });
+
+  const onSubmit = (values: SignupFormValues) => {
+    setServerError(null);
+    const formData = new FormData();
+    formData.set("name", values.name);
+    formData.set("email", values.email);
+    formData.set("password", values.password);
+    formData.set("confirmPassword", values.confirmPassword);
+
+    startTransition(async () => {
+      const result = await signupAction(undefined, formData);
+      if (result?.error) {
+        setServerError(result.error);
+      }
+      if (result?.fieldErrors?.name?.[0]) {
+        setError("name", { message: result.fieldErrors.name[0] });
+      }
+      if (result?.fieldErrors?.email?.[0]) {
+        setError("email", { message: result.fieldErrors.email[0] });
+      }
+      if (result?.fieldErrors?.password?.[0]) {
+        setError("password", { message: result.fieldErrors.password[0] });
+      }
+      if (result?.fieldErrors?.confirmPassword?.[0]) {
+        setError("confirmPassword", {
+          message: result.fieldErrors.confirmPassword[0],
+        });
+      }
+    });
+  };
 
   return (
-    <form className="grid gap-4 rounded-xl border bg-card p-6" action={action}>
+    <form
+      className="grid gap-4 rounded-xl border bg-card p-6"
+      onSubmit={handleSubmit(onSubmit)}
+    >
       <div className="grid gap-1.5">
         <label htmlFor="name" className="text-sm font-medium">
           Full name
@@ -32,15 +77,12 @@ export function SignupForm() {
         <input
           className="h-9 rounded-md border bg-background px-3 text-sm"
           id="name"
-          name="name"
           type="text"
           placeholder="Your name"
-          required
+          {...register("name")}
         />
-        {state?.fieldErrors?.name ? (
-          <p className="text-xs text-destructive">
-            {state.fieldErrors.name[0]}
-          </p>
+        {errors.name ? (
+          <p className="text-xs text-destructive">{errors.name.message}</p>
         ) : null}
       </div>
 
@@ -51,36 +93,12 @@ export function SignupForm() {
         <input
           className="h-9 rounded-md border bg-background px-3 text-sm"
           id="email"
-          name="email"
           type="email"
           placeholder="name@example.com"
-          required
+          {...register("email")}
         />
-        {state?.fieldErrors?.email ? (
-          <p className="text-xs text-destructive">
-            {state.fieldErrors.email[0]}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="grid gap-1.5">
-        <label htmlFor="role" className="text-sm font-medium">
-          Role
-        </label>
-        <select
-          className="h-9 rounded-md border bg-background px-3 text-sm"
-          id="role"
-          name="role"
-          defaultValue="STUDENT"
-          required
-        >
-          <option value="STUDENT">Student</option>
-          <option value="INSTRUCTOR">Instructor</option>
-        </select>
-        {state?.fieldErrors?.role ? (
-          <p className="text-xs text-destructive">
-            {state.fieldErrors.role[0]}
-          </p>
+        {errors.email ? (
+          <p className="text-xs text-destructive">{errors.email.message}</p>
         ) : null}
       </div>
 
@@ -88,18 +106,25 @@ export function SignupForm() {
         <label htmlFor="password" className="text-sm font-medium">
           Password
         </label>
-        <input
-          className="h-9 rounded-md border bg-background px-3 text-sm"
-          id="password"
-          name="password"
-          type="password"
-          placeholder="Minimum 8 characters"
-          required
-        />
-        {state?.fieldErrors?.password ? (
-          <p className="text-xs text-destructive">
-            {state.fieldErrors.password[0]}
-          </p>
+        <div className="relative">
+          <input
+            className="h-9 w-full rounded-md border bg-background px-3 pr-14 text-sm"
+            id="password"
+            type={isPasswordVisible ? "text" : "password"}
+            placeholder="Minimum 8 characters"
+            {...register("password")}
+          />
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+            onClick={() => setIsPasswordVisible((current) => !current)}
+            aria-label={isPasswordVisible ? "Hide password" : "Show password"}
+          >
+            {isPasswordVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
+        {errors.password ? (
+          <p className="text-xs text-destructive">{errors.password.message}</p>
         ) : null}
       </div>
 
@@ -107,25 +132,44 @@ export function SignupForm() {
         <label htmlFor="confirmPassword" className="text-sm font-medium">
           Confirm password
         </label>
-        <input
-          className="h-9 rounded-md border bg-background px-3 text-sm"
-          id="confirmPassword"
-          name="confirmPassword"
-          type="password"
-          placeholder="Re-enter your password"
-          required
-        />
-        {state?.fieldErrors?.confirmPassword ? (
+        <div className="relative">
+          <input
+            className="h-9 w-full rounded-md border bg-background px-3 pr-14 text-sm"
+            id="confirmPassword"
+            type={isConfirmPasswordVisible ? "text" : "password"}
+            placeholder="Re-enter your password"
+            {...register("confirmPassword")}
+          />
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+            onClick={() => setIsConfirmPasswordVisible((current) => !current)}
+            aria-label={
+              isConfirmPasswordVisible
+                ? "Hide confirm password"
+                : "Show confirm password"
+            }
+          >
+            {isConfirmPasswordVisible ? (
+              <EyeOff size={16} />
+            ) : (
+              <Eye size={16} />
+            )}
+          </button>
+        </div>
+        {errors.confirmPassword ? (
           <p className="text-xs text-destructive">
-            {state.fieldErrors.confirmPassword[0]}
+            {errors.confirmPassword.message}
           </p>
         ) : null}
       </div>
 
-      {state?.error ? (
-        <p className="text-sm text-destructive">{state.error}</p>
+      {serverError ? (
+        <p className="text-sm text-destructive">{serverError}</p>
       ) : null}
-      <SubmitButton />
+      <Button className="w-full" type="submit" disabled={isPending}>
+        {isPending ? "Creating account..." : "Create account"}
+      </Button>
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}

@@ -1,7 +1,7 @@
 import {
-  generateAiFeedbackAction,
-  updateSubmissionReviewAction,
-} from "@/app/instructor/actions";
+  GenerateAiFeedbackForm,
+  SubmissionReviewForm,
+} from "@/app/instructor/submissions/review-forms";
 import { Role, SubmissionStatus } from "@/generated/prisma";
 import { requireRole } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
@@ -39,7 +39,7 @@ export default async function InstructorSubmissionsPage() {
       <div>
         <h1 className="text-2xl font-semibold">Review submissions</h1>
         <p className="text-sm text-muted-foreground">
-          Update statuses, add qualitative feedback, and generate AI draft
+          Update statuses, add qualitative feedback, and generate draft
           comments.
         </p>
       </div>
@@ -80,85 +80,15 @@ export default async function InstructorSubmissionsPage() {
               Student note: {submission.note}
             </p>
 
-            <form
-              action={updateSubmissionReviewAction}
-              className="mt-4 grid gap-3"
-            >
-              <input type="hidden" name="submissionId" value={submission.id} />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="grid gap-1.5">
-                  <label
-                    className="text-sm font-medium"
-                    htmlFor={`status-${submission.id}`}
-                  >
-                    Status
-                  </label>
-                  <select
-                    id={`status-${submission.id}`}
-                    name="status"
-                    defaultValue={submission.status}
-                    className="h-9 rounded-md border bg-background px-3 text-sm"
-                  >
-                    {Object.values(SubmissionStatus).map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="grid gap-1.5">
-                  <label
-                    className="text-sm font-medium"
-                    htmlFor={`score-${submission.id}`}
-                  >
-                    Score (0-100)
-                  </label>
-                  <input
-                    id={`score-${submission.id}`}
-                    name="score"
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={0.1}
-                    defaultValue={submission.score ?? ""}
-                    className="h-9 rounded-md border bg-background px-3 text-sm"
-                  />
-                </div>
-              </div>
-              <div className="grid gap-1.5">
-                <label
-                  className="text-sm font-medium"
-                  htmlFor={`feedback-${submission.id}`}
-                >
-                  Feedback
-                </label>
-                <textarea
-                  id={`feedback-${submission.id}`}
-                  name="feedback"
-                  defaultValue={submission.feedback ?? ""}
-                  rows={4}
-                  className="rounded-md border bg-background px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
-                  type="submit"
-                >
-                  Save review
-                </button>
-              </div>
-            </form>
+            <SubmissionReviewForm
+              submissionId={submission.id}
+              statusOptions={Object.values(SubmissionStatus)}
+              defaultStatus={submission.status}
+              defaultScore={submission.score}
+              defaultFeedback={submission.feedback}
+            />
 
-            <form action={generateAiFeedbackAction} className="mt-3">
-              <input type="hidden" name="submissionId" value={submission.id} />
-              <button
-                type="submit"
-                className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium"
-              >
-                Generate AI draft feedback
-              </button>
-            </form>
+            <GenerateAiFeedbackForm submissionId={submission.id} />
           </article>
         ))
       )}

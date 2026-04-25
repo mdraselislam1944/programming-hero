@@ -12,7 +12,6 @@ export const signupSchema = z
     email: z.email().trim(),
     password: z.string().min(8).max(128),
     confirmPassword: z.string().min(8).max(128),
-    role: z.enum(["STUDENT", "INSTRUCTOR"]),
   })
   .refine((value) => value.password === value.confirmPassword, {
     message: "Passwords do not match",
@@ -24,6 +23,12 @@ export const assignmentSchema = z.object({
   description: z.string().trim().min(10).max(2000),
   deadline: z.coerce.date(),
   difficulty: z.enum(Difficulty),
+});
+
+export const assignmentDescriptionAssistSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  difficulty: z.enum(Difficulty),
+  existingDescription: z.string().trim().max(2000).optional(),
 });
 
 export const submissionSchema = z.object({

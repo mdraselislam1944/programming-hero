@@ -15,14 +15,9 @@ export async function AppNav() {
         </Link>
         <nav className="flex items-center gap-2">
           {!session?.user ? (
-            <>
-              <Button asChild size="sm" variant="ghost">
-                <Link href="/signup">Sign up</Link>
-              </Button>
-              <Button asChild size="sm">
-                <Link href="/login">Login</Link>
-              </Button>
-            </>
+            <Button asChild size="sm">
+              <Link href="/login">Login</Link>
+            </Button>
           ) : (
             <>
               {session.user.role === Role.INSTRUCTOR ? (

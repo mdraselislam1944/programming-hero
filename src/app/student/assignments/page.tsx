@@ -1,4 +1,4 @@
-import { submitAssignmentAction } from "@/app/student/actions";
+import { SubmissionForm } from "@/app/student/assignments/submission-form";
 import { Role } from "@/generated/prisma";
 import { requireRole } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
@@ -76,53 +76,12 @@ export default async function StudentAssignmentsPage() {
                 )}
               </div>
 
-              <form action={submitAssignmentAction} className="mt-4 grid gap-3">
-                <input
-                  type="hidden"
-                  name="assignmentId"
-                  value={assignment.id}
-                />
-                <div className="grid gap-1.5">
-                  <label
-                    className="text-sm font-medium"
-                    htmlFor={`url-${assignment.id}`}
-                  >
-                    Submission URL
-                  </label>
-                  <input
-                    id={`url-${assignment.id}`}
-                    name="submissionUrl"
-                    type="url"
-                    required
-                    defaultValue={submission?.submissionUrl ?? ""}
-                    className="h-9 rounded-md border bg-background px-3 text-sm"
-                    placeholder="https://github.com/user/project"
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <label
-                    className="text-sm font-medium"
-                    htmlFor={`note-${assignment.id}`}
-                  >
-                    Submission note
-                  </label>
-                  <textarea
-                    id={`note-${assignment.id}`}
-                    name="note"
-                    rows={4}
-                    required
-                    defaultValue={submission?.note ?? ""}
-                    className="rounded-md border bg-background px-3 py-2 text-sm"
-                    placeholder="Explain your approach, tradeoffs, and what you want feedback on"
-                  />
-                </div>
-                <button
-                  className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
-                  type="submit"
-                >
-                  {submission ? "Update submission" : "Submit assignment"}
-                </button>
-              </form>
+              <SubmissionForm
+                assignmentId={assignment.id}
+                defaultSubmissionUrl={submission?.submissionUrl}
+                defaultNote={submission?.note}
+                isUpdate={Boolean(submission)}
+              />
 
               {submission?.feedback ? (
                 <div className="mt-4 rounded-md border bg-background p-3 text-sm">

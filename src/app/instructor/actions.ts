@@ -4,10 +4,17 @@ import { revalidatePath } from "next/cache";
 import type { Difficulty } from "@/generated/prisma";
 import { Role, SubmissionStatus } from "@/generated/prisma";
 
-import { generatePreliminaryFeedback } from "@/lib/ai";
+import {
+  generateAssignmentDescriptionDraft,
+  generatePreliminaryFeedback,
+} from "@/lib/ai";
 import { requireRole } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
-import { assignmentSchema, reviewSchema } from "@/lib/validation";
+import {
+  assignmentDescriptionAssistSchema,
+  assignmentSchema,
+  reviewSchema,
+} from "@/lib/validation";
 
 export async function createAssignmentAction(formData: FormData) {
   const session = await requireRole(Role.INSTRUCTOR);
@@ -107,7 +114,7 @@ export async function generateAiFeedbackAction(formData: FormData) {
     studentNote: submission.note,
   });
 
-  const aiDraft = `AI Draft (${generated.source}):\n${generated.text}`;
+  const aiDraft = generated.text;
 
   await Promise.all([
     prisma.submission.update({
@@ -129,4 +136,44 @@ export async function generateAiFeedbackAction(formData: FormData) {
 
   revalidatePath("/instructor/submissions");
   revalidatePath("/student/progress");
+}
+
+export async function improveAssignmentDescriptionAction(formData: FormData) {
+  const session = await requireRole(Role.INSTRUCTOR);
+
+  const parsed = assignmentDescriptionAssistSchema.safeParse({
+    title: formData.get("title"),
+    difficulty: formData.get("difficulty"),
+    existingDescription: formData.get("existingDescription") ?? undefined,
+  });
+
+  if (!parsed.success) {
+    return {
+      error: "Provide a valid title and difficulty before using AI.",
+    };
+  }
+
+  const generated = await generateAssignmentDescriptionDraft({
+    title: parsed.data.title,
+    difficulty: parsed.data.difficulty,
+    existingDescription: parsed.data.existingDescription,
+  });
+
+  await prisma.aIActivity.create({
+    data: {
+      userId: session.user.id,
+      type: "ASSIGNMENT_DESCRIPTION_DRAFT",
+      input: JSON.stringify({
+        title: parsed.data.title,
+        difficulty: parsed.data.difficulty,
+        existingDescription: parsed.data.existingDescription ?? "",
+      }),
+      output: generated.text,
+    },
+  });
+
+  return {
+    description: generated.text,
+    source: generated.source,
+  };
 }

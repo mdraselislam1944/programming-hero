@@ -15,7 +15,6 @@ export type SignupState = {
     email?: string[];
     password?: string[];
     confirmPassword?: string[];
-    role?: string[];
   };
 };
 
@@ -28,7 +27,6 @@ export async function signupAction(
     email: formData.get("email"),
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
-    role: formData.get("role"),
   });
 
   if (!parsed.success) {
@@ -55,7 +53,7 @@ export async function signupAction(
       name: parsed.data.name,
       email: parsed.data.email.toLowerCase(),
       password,
-      role: parsed.data.role,
+      role: "STUDENT",
     },
   });
 
@@ -63,8 +61,7 @@ export async function signupAction(
     await signIn("credentials", {
       email: parsed.data.email.toLowerCase(),
       password: parsed.data.password,
-      redirectTo:
-        parsed.data.role === "INSTRUCTOR" ? "/instructor" : "/student",
+      redirectTo: "/student",
     });
   } catch (error) {
     if (error instanceof AuthError) {
